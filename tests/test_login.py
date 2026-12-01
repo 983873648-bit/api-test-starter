@@ -51,3 +51,17 @@ def test_login_invalid_credentials(client, email, password, expected_error):
     assert resp.status_code == 400
     assert resp.json()["error"] == expected_error
 
+@pytest.mark.parametrize("user_id", [999, 888, 777])
+def test_get_missing_user_status_404(client, user_id):
+    resp = client.get_user(user_id)
+    assert resp.status_code == 404
+
+
+@pytest.mark.parametrize("user_id", [999, 888, 777])
+def test_get_missing_user_body_empty(client, user_id):
+    resp = client.get_user(user_id)
+    assert resp.json() == {}
+
+
+
+
