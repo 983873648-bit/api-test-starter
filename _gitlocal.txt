@@ -1,6 +1,0 @@
-=== init ===
-Initialized empty Git repository in D:/workbuddy/2026-12-01-14-39-03/api-test-starter/.git/
-
-=== config check ===
-user.name=
-user.email=

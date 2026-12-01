@@ -7,6 +7,8 @@ reports/
 _gitcheck.txt
 _batcheck.txt
 _gitstatus.txt
+_gitlocal.txt
+_gitlocal2.txt
 _status.txt
 file_list.txt
 pip_install*.log
