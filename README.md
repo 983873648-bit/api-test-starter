@@ -2,9 +2,12 @@
 
 # Python 接口自动化测试入门项目
 
-一个给零基础同学准备的、可以直接跑起来的接口自动化测试项目。
+一个给零基础同学准备的、可以直接跑起来的接口自动化测试项目。**包含两套可独立运行的用例**：
 
-你不需要注册账号、不需要联网、不需要先学会搭建后端。运行 `pytest`，项目会自动启动一个本地 Mock API，然后执行 31 条用例，并生成 HTML 测试报告。
+- **Mock 环境**（`run_tests.bat`）：本机假商店，31 条用例，0.3 秒跑完，不用联网
+- **真实 API 环境**（`run_real_tests.bat`）：互联网公开接口 Restful Booker，16 条用例，约 1 分钟，带 token 鉴权
+
+你不需要注册账号、不需要先学会搭建后端，两套都能一键运行并生成 HTML 报告。
 
 ## 这个项目能帮你学到什么
 
@@ -13,6 +16,8 @@
 - 把接口地址、超时时间等配置集中管理，不散落在用例里
 - 用 API Client 封装请求，用例只关心业务逻辑
 - 用 Mock 服务模拟接口，解决“练手时没有稳定接口”的问题
+- **切换到真实公开 API，处理 token 鉴权、非标准状态码、慢网络**
+- 用 parametrize 实现数据驱动，用 fixture 自动创建/清理测试数据
 - 用 GitHub Actions 实现 push 后自动跑测试
 
 ## 目录结构
@@ -24,8 +29,15 @@ api-test-starter/
 ├── conftest.py            # pytest 夹具：自动启动 Mock 服务、提供 client
 ├── mock_server.py         # 本地 Mock API（ imitate ReqRes 风格接口）
 ├── tests/
-│   ├── test_users.py      # 用户模块 16 条用例
-│   └── test_login.py      # 登录模块 4 条用例
+│   ├── test_users.py      # 用户模块 16 条用例（Mock）
+│   └── test_login.py      # 登录/数据驱动 15 条用例（Mock）
+├── real_config.py         # 真实 API 配置：地址、账号、代理自动探测
+├── real_api_client.py     # 真实 API 客户端（含 token 封装）
+├── tests_real/
+│   ├── conftest.py        # 真实用例夹具：造/删临时预订
+│   └── test_booker.py     # Restful Booker 16 条真实用例
+├── pytest_real.ini        # 真实 API 测试的 pytest 配置
+├── run_real_tests.bat     # Windows 一键跑真实 API 测试
 ├── .github/workflows/
 │   └── api-tests.yml      # GitHub Actions 自动跑测试
 ├── requirements.txt       # 依赖清单
@@ -66,20 +78,23 @@ tests/test_users.py ................                                [100%]
 
 > 注意：你不需要手动运行 `mock_server.py`，`conftest.py` 会在 pytest 启动时自动拉起它。
 
-## 切换到真实 API（可选）
+## 真实 API 测试（重点）
 
-本项目默认打本地 Mock 服务。等你熟悉后，可以切换到 ReqRes 官方接口：
+Windows 双击 `run_real_tests.bat`，或命令行：
 
 ```bash
-# Windows PowerShell
-$env:BASE_URL = "https://reqres.in"
-python -m pytest
-
-# macOS / Linux
-BASE_URL=https://reqres.in python -m pytest
+python -m pytest -c pytest_real.ini
 ```
 
-切换后大部分用例仍然通过；如果有少数失败，正好练习“如何判断是测试写错了，还是第三方服务变了”。
+它会访问互联网上的公开接口 **Restful Booker**，执行 16 条用例，报告在 `reports/report_real.html`。
+
+和 Mock 版本相比，这里能学到真实项目的三个关键词：
+
+1. **token 鉴权**：先登录拿 token，改/删数据时带上它；没 token 会被 403 拒绝
+2. **非标准状态码**：创建成功返 200、删除成功返 201、密码错误返 200 + reason——断言必须按实测写，不能照搬教科书
+3. **测试数据清理**：fixture 自动创建临时预订并在结束时删除，不污染共享环境
+
+> 首次运行约 1 分钟（国外服务器较慢）。如果报 `ProxyError`，打开本机网络代理后重试即可，代码会自动探测可用代理端口。详见 `LEARN_07.md`。
 
 ## 31 条用例清单
 
@@ -115,7 +130,10 @@ BASE_URL=https://reqres.in python -m pytest
 
 > **接口自动化测试项目（Python）**｜个人项目
 > - 基于 pytest + requests 搭建接口自动化框架，封装统一 API Client，实现请求地址与测试数据分离
-> - 设计并实现 31 条接口用例，覆盖用户 CRUD、分页、异常参数、登录鉴权等场景，含参数化数据驱动用例
+> - **同时维护 Mock 与真实公开 API（Restful Booker）两套用例，共 47 条**
+> - 覆盖用户/预订 CRUD、查询、鉴权 token、异常参数，运用 parametrize 数据驱动
+> - **识别并适配真实接口非标准状态码（创建 200 / 删除 201 / 鉴权失败 200），断言以实测为准**
+> - 通过 fixture 自动创建与清理测试数据，避免污染共享环境
 > - 接入 pytest-html 生成可视化测试报告，通过 GitHub Actions 实现提交自动回归
 > - 本地实现 Mock API 服务，保证用例可重复执行，不依赖第三方接口稳定性
 
@@ -127,7 +145,7 @@ BASE_URL=https://reqres.in python -m pytest
 2. 用 `pytest.mark.parametrize` 把登录失败用例改成数据驱动
 3. 引入 `jsonschema`，校验响应结构而不只是单个字段
 4. 把 Mock 服务换成你自己用 FastAPI 写的小服务，模拟真实业务链路
-5. 接一个真实公开 API（推荐 Restful Booker，带 token 鉴权）
+5. ~~接一个真实公开 API~~ ✅ 已完成：Restful Booker 16 条用例，含 token 鉴权与非标准状态码适配
 6. 引入 Allure 报告，在 README 里贴报告截图
 
-先把这 20 条跑通，再谈进阶。零基础阶段最怕的不是写得少，而是项目跑不起来。
+先把两套用例都跑通（31 + 16），再谈进阶。零基础阶段最怕的不是写得少，而是项目跑不起来。
