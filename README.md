@@ -1,3 +1,5 @@
+[![API tests](https://github.com/983873648-bit/api-test-starter/actions/workflows/api-tests.yml/badge.svg)](https://github.com/983873648-bit/api-test-starter/actions/workflows/api-tests.yml)
+
 # Python 接口自动化测试入门项目
 
 一个给零基础同学准备的、可以直接跑起来的接口自动化测试项目。
