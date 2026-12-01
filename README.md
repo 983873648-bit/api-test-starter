@@ -137,6 +137,8 @@ python -m pytest -c pytest_real.ini
 > - 接入 pytest-html 生成可视化测试报告，通过 GitHub Actions 实现提交自动回归
 > - 本地实现 Mock API 服务，保证用例可重复执行，不依赖第三方接口稳定性
 
+面试高频问题和大白话答案整理在 `INTERVIEW.md`，建议投简历前过一遍。
+
 ## 下一步怎么加难度
 
 按这个顺序做，每一步都能写进简历：
